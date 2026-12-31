@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jarvis-desktop-assistant"
+version = "1.0.0"
+description = "A modular desktop AI assistant with voice, local skills, PySide6 UI, and optional OpenAI integration."
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+license = {text = "MIT"}
+authors = [
+  {name = "Suhail Gamieldien"}
+]
+keywords = ["ai", "assistant", "jarvis", "voice-assistant", "pyside6", "openai"]
+dependencies = [
+  "PySide6>=6.10,<7",
+  "python-dotenv>=1.0,<2",
+  "psutil>=6,<8",
+  "pyttsx3>=2.90,<3",
+  "SpeechRecognition>=3.14,<4",
+  "openai>=1.0,<3",
+]
+
+[project.optional-dependencies]
+voice = [
+  "PyAudio>=0.2.14,<0.3",
+]
+dev = [
+  "pytest>=8,<9",
+  "pytest-cov>=6,<8",
+  "ruff>=0.12,<1",
+]
+
+[project.scripts]
+jarvis = "jarvis_assistant.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

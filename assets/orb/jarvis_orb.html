@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. // S.U.Z.I. V4 NEURAL CORE</title>
+
+  <!-- Tailwind CSS for responsive Stark HUD -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts: Orbitron, Rajdhani & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@600;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #000000;
+      font-family: 'Rajdhani', sans-serif;
+      color: #fff7d6;
+    }
+
+    /* Dark steel-blue radial vignette backdrop for cinematic gold contrast */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: radial-gradient(circle at 50% 50%, #060c18 0%, #020409 55%, #000000 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(circle at 50% 50%, transparent 46%, rgba(1, 3, 8, 0.78) 100%);
+    }
+
+    .font-title { font-family: 'Orbitron', 'JetBrains Mono', monospace; }
+    .font-hud { font-family: 'Rajdhani', sans-serif; }
+    .font-mono-tech { font-family: 'JetBrains Mono', monospace; }
+
+    /* Custom Amber Range Sliders */
+    input[type="range"].stark-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 194, 71, 0.22);
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"].stark-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffc247;
+      border: 2px solid #fff7d6;
+      box-shadow: 0 0 8px rgba(255, 194, 71, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].stark-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    input[type="range"].stark-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffc247;
+      border: 2px solid #fff7d6;
+      box-shadow: 0 0 8px rgba(255, 194, 71, 0.85);
+      cursor: pointer;
+    }
+
+    /* Glassmorphism Stark HUD Panel */
+    .stark-panel {
+      background: linear-gradient(155deg, rgba(8, 12, 22, 0.84), rgba(3, 5, 10, 0.92));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 194, 71, 0.28);
+      box-shadow: 0 0 26px rgba(158, 54, 4, 0.16), inset 0 0 14px rgba(255, 247, 214, 0.04);
+    }
+
+    .hud-btn {
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      border: 1px solid rgba(255, 194, 71, 0.20);
+      background: rgba(255, 194, 71, 0.04);
+    }
+
+    .hud-btn:hover {
+      border-color: rgba(255, 247, 214, 0.62);
+      background: rgba(255, 194, 71, 0.14);
+    }
+
+    .hud-btn.active {
+      border-color: #ffc247;
+      background: linear-gradient(135deg, rgba(255, 194, 71, 0.34), rgba(158, 54, 4, 0.32));
+      color: #fff7d6;
+      box-shadow: 0 0 12px rgba(255, 194, 71, 0.32), inset 0 0 8px rgba(255, 247, 214, 0.16);
+    }
+
+    .sys-chip {
+      transition: all 0.15s ease;
+      border: 1px solid rgba(255, 194, 71, 0.18);
+      background: rgba(255, 194, 71, 0.04);
+      color: rgba(255, 247, 214, 0.45);
+    }
+
+    .sys-chip.on {
+      border-color: rgba(255, 194, 71, 0.52);
+      background: rgba(255, 122, 0, 0.18);
+      color: #fff7d6;
+    }
+
+    /* Subtle scrollbar for drawer on short viewports */
+    .hud-scroll::-webkit-scrollbar { width: 4px; }
+    .hud-scroll::-webkit-scrollbar-track { background: transparent; }
+    .hud-scroll::-webkit-scrollbar-thumb { background: rgba(255, 194, 71, 0.25); border-radius: 4px; }
+
+    @keyframes pulseGold {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.42; transform: scale(0.84); }
+    }
+    .pulse-dot { animation: pulseGold 2.2s infinite ease-in-out; }
+  </style>
+
+  <!-- Three.js v0.170.0 ES Modules via jsDelivr -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Full-Viewport WebGL Container -->
+  <div id="canvas-container"></div>
+  <div class="vignette-overlay"></div>
+
+  <!-- Top-Left J.A.R.V.I.S. / S.U.Z.I. Header -->
+  <div id="orb-header-overlay" class="fixed top-4 left-4 sm:top-5 sm:left-6 z-20 pointer-events-none select-none">
+    <div class="flex items-center gap-2.5">
+      <div id="status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#ffc247] pulse-dot"></div>
+      <h1 class="font-title text-lg sm:text-2xl font-bold tracking-[0.26em] text-amber-50 drop-shadow-[0_0_8px_rgba(255,194,71,0.52)]">
+        J.A.R.V.I.S.
+      </h1>
+    </div>
+    <p class="font-mono-tech text-[10px] sm:text-[11px] tracking-[0.18em] text-amber-300/75 mt-1 pl-5">
+      S.U.Z.I. V4 // NEURAL CORE
+    </p>
+  </div>
+
+  <!-- Top-Right Collapsible Controls Pill & Drawer -->
+  <div id="orb-controls-overlay" class="fixed top-4 right-4 sm:top-5 sm:right-6 z-30 flex flex-col items-end max-w-[calc(100vw-2rem)]">
+    <button
+      id="hud-toggle-btn"
+      type="button"
+      class="stark-panel rounded-full px-4 py-2 flex items-center gap-2 text-xs font-mono-tech font-medium tracking-[0.18em] text-amber-200 hover:text-white hover:border-amber-300/70 transition-all cursor-pointer mb-2"
+      title="Toggle Controls (H)"
+    >
+      <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_#ffc247]"></span>
+      <span>CONTROLS</span>
+      <svg id="hud-chevron" class="w-3.5 h-3.5 text-amber-300 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+      </svg>
+    </button>
+
+    <!-- Collapsible Control Drawer (Collapsed by default) -->
+    <div
+      id="hud-panel"
+      class="stark-panel hud-scroll rounded-2xl p-4 w-76 sm:w-80 max-h-[calc(100vh-5.5rem)] overflow-y-auto transition-all duration-300 origin-top-right opacity-0 scale-95 pointer-events-none"
+    >
+      <!-- AI Operating States -->
+      <div class="mb-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="font-hud text-[11px] font-semibold tracking-[0.18em] text-amber-300/85">AI OPERATING STATE</span>
+          <span class="font-mono-tech text-[9px] text-amber-400/60">ZENITH OS</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-state="IDLE" class="hud-btn active rounded-xl py-1.5 px-1.5 text-[11px] font-hud font-semibold tracking-[0.12em] text-amber-200 cursor-pointer">IDLE</button>
+          <button type="button" data-state="LISTENING" class="hud-btn rounded-xl py-1.5 px-1.5 text-[11px] font-hud font-semibold tracking-[0.12em] text-amber-200 cursor-pointer">LISTENING</button>
+          <button type="button" data-state="THINKING" class="hud-btn rounded-xl py-1.5 px-1.5 text-[11px] font-hud font-semibold tracking-[0.12em] text-amber-200 cursor-pointer">THINKING</button>
+          <button type="button" data-state="PROCESSING" class="hud-btn rounded-xl py-1.5 px-1.5 text-[11px] font-hud font-semibold tracking-[0.12em] text-amber-200 cursor-pointer">PROCESSING</button>
+          <button type="button" data-state="RESPONDING" class="hud-btn col-span-2 rounded-xl py-1.5 px-1.5 text-[11px] font-hud font-semibold tracking-[0.12em] text-amber-200 cursor-pointer">RESPONDING</button>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-2 gap-1.5 mb-2.5">
+        <button id="deconstruct-btn" type="button" class="hud-btn rounded-xl py-1.5 px-2 text-[11px] font-hud font-semibold tracking-[0.12em] text-amber-200 cursor-pointer">
+          DECONSTRUCT
+        </button>
+        <button id="pause-btn" type="button" class="hud-btn rounded-xl py-1.5 px-2 text-[11px] font-hud font-semibold tracking-[0.12em] text-amber-200 cursor-pointer" title="Spacebar">
+          <span id="pause-icon">⏸</span> <span id="pause-label">PAUSE</span>
+        </button>
+        <button id="pulse-btn" type="button" class="hud-btn rounded-xl py-1.5 px-2 text-[11px] font-hud font-semibold tracking-[0.12em] text-amber-200 cursor-pointer">
+          ✦ PULSE WAVE
+        </button>
+        <button id="mic-btn" type="button" class="hud-btn rounded-xl py-1.5 px-2 flex items-center justify-center gap-1 text-[11px] font-hud font-semibold tracking-[0.12em] text-amber-200 cursor-pointer">
+          <svg class="w-3 h-3 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+          <span id="mic-indicator">MIC REACTIVE</span>
+        </button>
+      </div>
+      <p id="mic-feedback" class="hidden font-mono-tech text-[10px] text-amber-300/80 mb-2 px-1 leading-snug"></p>
+
+      <!-- Real-Time Sliders -->
+      <div class="space-y-2.5 pt-2.5 border-t border-amber-500/15">
+        <div>
+          <div class="flex justify-between items-center mb-0.5">
+            <label for="slider-bloom" class="font-hud text-[11px] tracking-[0.14em] text-amber-200/85">BLOOM</label>
+            <span id="val-bloom" class="font-mono-tech text-[10px] text-amber-300">0.72</span>
+          </div>
+          <input id="slider-bloom" type="range" min="0.0" max="1.6" step="0.04" value="0.72" class="stark-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-0.5">
+            <label for="slider-speed" class="font-hud text-[11px] tracking-[0.14em] text-amber-200/85">SPEED</label>
+            <span id="val-speed" class="font-mono-tech text-[10px] text-amber-300">1.00x</span>
+          </div>
+          <input id="slider-speed" type="range" min="0.0" max="2.5" step="0.05" value="1.0" class="stark-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-0.5">
+            <label for="slider-expand" class="font-hud text-[11px] tracking-[0.14em] text-amber-200/85">EXPANSION</label>
+            <span id="val-expand" class="font-mono-tech text-[10px] text-amber-300">0.00</span>
+          </div>
+          <input id="slider-expand" type="range" min="0.0" max="1.0" step="0.02" value="0.0" class="stark-slider" />
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-0.5">
+            <label for="slider-depth" class="font-hud text-[11px] tracking-[0.14em] text-amber-200/85">DEPTH CONTRAST</label>
+            <span id="val-depth" class="font-mono-tech text-[10px] text-amber-300">1.00</span>
+          </div>
+          <input id="slider-depth" type="range" min="0.3" max="1.8" step="0.05" value="1.0" class="stark-slider" />
+        </div>
+      </div>
+
+      <!-- Modular System Toggles -->
+      <div class="mt-3 pt-2.5 border-t border-amber-500/15">
+        <div class="font-hud text-[11px] font-semibold tracking-[0.16em] text-amber-300/85 mb-1.5">MODULAR SYSTEMS</div>
+        <div class="grid grid-cols-2 gap-1.5 font-mono-tech text-[10px]">
+          <button type="button" data-sys="S01" class="sys-chip on rounded-lg py-1 px-2 text-left cursor-pointer">S01 NUCLEUS</button>
+          <button type="button" data-sys="S02" class="sys-chip on rounded-lg py-1 px-2 text-left cursor-pointer">S02 INNER NET</button>
+          <button type="button" data-sys="S03" class="sys-chip on rounded-lg py-1 px-2 text-left cursor-pointer">S03 GYROSCOPE</button>
+          <button type="button" data-sys="S04" class="sys-chip on rounded-lg py-1 px-2 text-left cursor-pointer">S04 OUTER CAGE</button>
+          <button type="button" data-sys="S06" class="sys-chip on rounded-lg py-1 px-2 text-left cursor-pointer">S06 PERIMETER</button>
+          <button type="button" data-sys="S07" class="sys-chip on rounded-lg py-1 px-2 text-left cursor-pointer">S07 FILAMENTS</button>
+        </div>
+      </div>
+
+      <!-- Live Compact Telemetry Footer -->
+      <div class="mt-3 pt-2.5 border-t border-amber-500/15 grid grid-cols-3 gap-1.5 text-center font-mono-tech text-[9px] text-amber-300/75">
+        <div class="bg-amber-950/25 rounded-lg py-1.5 px-1 border border-amber-500/15">
+          <div class="text-amber-400/55">FPS</div>
+          <div id="tel-fps" class="text-amber-100 text-[10px]">60</div>
+        </div>
+        <div class="bg-amber-950/25 rounded-lg py-1.5 px-1 border border-amber-500/15">
+          <div class="text-amber-400/55">STATE</div>
+          <div id="tel-state" class="text-amber-100 text-[10px] truncate">IDLE</div>
+        </div>
+        <div class="bg-amber-950/25 rounded-lg py-1.5 px-1 border border-amber-500/15">
+          <div class="text-amber-400/55">DRAW CALLS</div>
+          <div id="tel-draws" class="text-amber-100 text-[10px]">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Three.js S.U.Z.I. V4 Application -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // =========================================================================
+    // 1. DETERMINISTIC PRNG (MULBERRY32) & 5-TIER LIGHTING PALETTE
+    // =========================================================================
+    function createMulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const rand = createMulberry32(0x555A4904); // Deterministic seed "SUZI4"
+
+    // 5-Tier Lighting Hierarchy
+    const PALETTE = {
+      hotWhiteGold: new THREE.Color('#fff7d6'),
+      brightGold:   new THREE.Color('#ffc247'),
+      moltenAmber:  new THREE.Color('#ff7a00'),
+      burntCopper:  new THREE.Color('#9e3604'),
+      darkGold:     new THREE.Color('#471a03')
+    };
+
+    // AI Operating State Presets (smoothly lerped)
+    const AI_PRESETS = {
+      IDLE:       { coreBoost: 0.15, netSpeed: 1.0, gyroSpeed: 1.0, pulseSpeed: 0.55, particlePull: 0.0,  waveFreq: 6.5 },
+      LISTENING:  { coreBoost: 0.55, netSpeed: 1.15, gyroSpeed: 0.9, pulseSpeed: 0.85, particlePull: 0.25, waveFreq: 5.0 },
+      THINKING:   { coreBoost: 0.42, netSpeed: 2.35, gyroSpeed: 1.4, pulseSpeed: 1.35, particlePull: 0.08, waveFreq: 3.2 },
+      PROCESSING: { coreBoost: 0.65, netSpeed: 1.85, gyroSpeed: 2.2, pulseSpeed: 2.40, particlePull: -0.06, waveFreq: 2.2 },
+      RESPONDING: { coreBoost: 0.78, netSpeed: 1.50, gyroSpeed: 1.3, pulseSpeed: 1.80, particlePull: -0.15, waveFreq: 1.45 },
+      ERROR:      { coreBoost: 0.92, netSpeed: 0.35, gyroSpeed: 0.25, pulseSpeed: 3.10, particlePull: -0.25, waveFreq: 0.95 }
+    };
+
+    const appState = {
+      aiState: 'IDLE',
+      paused: false,
+      deconstruct: false,
+      bloomStrength: 0.72,
+      speedMult: 1.0,
+      manualExpand: 0.0,
+      targetExpand: 0.0,
+      currentExpand: 0.0,
+      depthContrast: 1.0,
+      micActive: false,
+      audioLevel: 0.0,
+      externalAudioLevel: 0.0,
+      time: 0,
+      waveTimer: 0,
+      waveRadius: -3.0,
+      mouseX: 0,
+      mouseY: 0,
+      isDragging: false,
+      idleTimer: 0,
+      // Smoothly lerped AI parameters
+      curCoreBoost: 0.15,
+      curNetSpeed: 1.0,
+      curGyroSpeed: 1.0,
+      curPulseSpeed: 0.55,
+      curParticlePull: 0.0,
+      // Telemetry
+      fpsFrames: 0,
+      fpsLastTime: performance.now()
+    };
+
+    // =========================================================================
+    // 2. SCENE, CAMERA, RENDERER, ATMOSPHERE & CONTROLLED BLOOM
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.18, 7.6);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.enablePan = false;
+    controls.minDistance = 3.0;
+    controls.maxDistance = 14.0;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.22;
+
+    controls.addEventListener('start', () => {
+      appState.isDragging = true;
+      appState.idleTimer = 0;
+      controls.autoRotate = false;
+    });
+    controls.addEventListener('end', () => {
+      appState.isDragging = false;
+    });
+
+    // Post-Processing Pipeline: RenderPass -> UnrealBloomPass -> OutputPass
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      appState.bloomStrength, // 0.72
+      0.35,                   // crisp radius
+      0.48                    // selective threshold for sharp white-gold hotspots
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // Master Root for Parallax
+    const orbRoot = new THREE.Group();
+    scene.add(orbRoot);
+
+    // Subtle Warm Amber Atmospheric Haze Sprite behind the Core (procedural canvas texture)
+    function createHazeSprite() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(128, 128, 4, 128, 128, 126);
+      grad.addColorStop(0.0, 'rgba(255, 194, 71, 0.22)');
+      grad.addColorStop(0.28, 'rgba(255, 122, 0, 0.11)');
+      grad.addColorStop(0.62, 'rgba(158, 54, 4, 0.04)');
+      grad.addColorStop(1.0, 'rgba(6, 12, 24, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        opacity: 0.72
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(6.4, 6.4, 1);
+      return sprite;
+    }
+    const coreHazeSprite = createHazeSprite();
+    orbRoot.add(coreHazeSprite);
+
+    // =========================================================================
+    // 3. SYSTEM 08 — DEPTH-AWARE 5-TIER GLSL SHADER LIBRARY
+    // =========================================================================
+    const sharedUniforms = {
+      uTime: { value: 0 },
+      uEnergy: { value: 0.15 },
+      uWaveRadius: { value: -3.0 },
+      uCamDist: { value: 7.6 },
+      uDepthContrast: { value: 1.0 },
+      uPulseSpeed: { value: 0.55 },
+      uParticlePull: { value: 0.0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) }
+    };
+
+    // --- 3A. Depth-Aware Variable-Width Mesh / Ribbon Shader ---
+    const ribbonVertexShader = `
+      uniform float uWaveRadius;
+      uniform float uCamDist;
+      uniform float uDepthContrast;
+      varying vec2 vUv;
+      varying float vDepth;
+      varying float vWave;
+      varying float vRadial;
+
+      void main() {
+        vUv = uv;
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vec4 mvPos = viewMatrix * worldPos;
+        float dist = -mvPos.z;
+        float rawDepth = clamp(1.0 - (dist - (uCamDist - 2.6)) / 5.4, 0.05, 1.15);
+        vDepth = pow(rawDepth, uDepthContrast);
+
+        float r = length(worldPos.xyz);
+        vRadial = r;
+        vWave = exp(-pow((r - uWaveRadius) * 2.5, 2.0));
+
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `;
+
+    const ribbonFragmentShader = `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      uniform float uEnergy;
+      uniform float uPulseMode;
+      uniform float uTime;
+      uniform float uPulseSpeed;
+      varying vec2 vUv;
+      varying float vDepth;
+      varying float vWave;
+      varying float vRadial;
+
+      void main() {
+        vec3 burntCopper = vec3(0.62, 0.21, 0.015);
+        vec3 hotWhiteGold = vec3(1.0, 0.968, 0.84);
+
+        // Edge softness across ribbon width for glowing hologram feel
+        float edge = 1.0 - abs(vUv.y - 0.5) * 2.0;
+        float coreLine = pow(clamp(edge, 0.0, 1.0), 0.55);
+
+        // Optional travelling light pulse along U (used for TubeGeometry energy pathways)
+        float travel = 0.0;
+        if (uPulseMode > 0.5) {
+          float p = fract(vUv.x * 2.0 - uTime * uPulseSpeed * 0.65);
+          travel = exp(-pow((p - 0.5) * 9.0, 2.0)) * 1.45;
+        }
+
+        vec3 col = mix(burntCopper, uColor, smoothstep(0.10, 0.92, vDepth));
+        col += hotWhiteGold * (vWave * 0.85 + travel * 0.95);
+        col *= (0.58 + vDepth * 0.62 + uEnergy * 0.26);
+
+        float alpha = uOpacity * coreLine * (0.20 + vDepth * 0.80 + vWave * 0.35 + travel * 0.45);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `;
+
+    function createRibbonMaterial(color, opacity = 0.72, pulseMode = false) {
+      return new THREE.ShaderMaterial({
+        vertexShader: ribbonVertexShader,
+        fragmentShader: ribbonFragmentShader,
+        uniforms: {
+          uColor: { value: color.clone() },
+          uOpacity: { value: opacity },
+          uWaveRadius: sharedUniforms.uWaveRadius,
+          uCamDist: sharedUniforms.uCamDist,
+          uDepthContrast: sharedUniforms.uDepthContrast,
+          uEnergy: sharedUniforms.uEnergy,
+          uTime: sharedUniforms.uTime,
+          uPulseSpeed: sharedUniforms.uPulseSpeed,
+          uPulseMode: { value: pulseMode ? 1.0 : 0.0 }
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+    }
+
+    // --- 3B. Depth-Aware InstancedMesh Shader (supports sequential perimeter flicker) ---
+    const instancedVertexShader = `
+      attribute float aPhase;
+      attribute float aFlicker;
+
+      uniform float uTime;
+      uniform float uWaveRadius;
+      uniform float uCamDist;
+      uniform float uDepthContrast;
+
+      varying vec3 vCol;
+      varying float vDepth;
+      varying float vWave;
+      varying float vFlicker;
+
+      void main() {
+        #ifdef USE_INSTANCING
+          vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
+          #ifdef USE_INSTANCING_COLOR
+            vCol = instanceColor;
+          #else
+            vCol = vec3(1.0, 0.76, 0.28);
+          #endif
+        #else
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vCol = vec3(1.0, 0.76, 0.28);
+        #endif
+
+        vec4 mvPos = viewMatrix * worldPos;
+        float dist = -mvPos.z;
+        float rawDepth = clamp(1.0 - (dist - (uCamDist - 2.6)) / 5.4, 0.05, 1.15);
+        vDepth = pow(rawDepth, uDepthContrast);
+
+        float r = length(worldPos.xyz);
+        vWave = exp(-pow((r - uWaveRadius) * 2.5, 2.0));
+
+        // Sequential illumination & subtle independent cluster flicker
+        float seq = 0.62 + 0.38 * sin(uTime * 3.4 + aPhase);
+        vFlicker = mix(1.0, seq, aFlicker);
+
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `;
+
+    const instancedFragmentShader = `
+      uniform float uOpacity;
+      uniform float uEnergy;
+      varying vec3 vCol;
+      varying float vDepth;
+      varying float vWave;
+      varying float vFlicker;
+
+      void main() {
+        vec3 darkGold = vec3(0.28, 0.10, 0.01);
+        vec3 hotWhiteGold = vec3(1.0, 0.968, 0.84);
+
+        vec3 col = mix(darkGold, vCol, smoothstep(0.08, 0.90, vDepth));
+        col += hotWhiteGold * vWave * 0.82;
+        col *= (0.56 + vDepth * 0.66 + uEnergy * 0.24) * vFlicker;
+
+        float alpha = uOpacity * (0.18 + vDepth * 0.82 + vWave * 0.30) * vFlicker;
+        gl_FragColor = vec4(col, alpha);
+      }
+    `;
+
+    function createInstancedMaterial(opacity = 0.78) {
+      return new THREE.ShaderMaterial({
+        vertexShader: instancedVertexShader,
+        fragmentShader: instancedFragmentShader,
+        uniforms: {
+          uOpacity: { value: opacity },
+          uTime: sharedUniforms.uTime,
+          uWaveRadius: sharedUniforms.uWaveRadius,
+          uCamDist: sharedUniforms.uCamDist,
+          uDepthContrast: sharedUniforms.uDepthContrast,
+          uEnergy: sharedUniforms.uEnergy
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+    }
+
+    // Helper to attach default or custom per-instance phase/flicker attributes
+    function setInstanceAnimAttrs(instMesh, count, flickerStrength = 0.0) {
+      const phases = new Float32Array(count);
+      const flickers = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        phases[i] = rand() * Math.PI * 2;
+        flickers[i] = flickerStrength;
+      }
+      instMesh.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phases, 1));
+      instMesh.geometry.setAttribute('aFlicker', new THREE.InstancedBufferAttribute(flickers, 1));
+    }
+
+    // --- 3C. Depth-Aware Hairline Filament Shader (Weight A) ---
+    const lineVertexShader = `
+      attribute vec3 aColor;
+      attribute float aAlpha;
+      uniform float uWaveRadius;
+      uniform float uCamDist;
+      uniform float uDepthContrast;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vDepth;
+      varying float vWave;
+
+      void main() {
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vec4 mvPos = viewMatrix * worldPos;
+        float dist = -mvPos.z;
+        float rawDepth = clamp(1.0 - (dist - (uCamDist - 2.6)) / 5.4, 0.05, 1.15);
+        vDepth = pow(rawDepth, uDepthContrast);
+
+        float r = length(worldPos.xyz);
+        vWave = exp(-pow((r - uWaveRadius) * 2.5, 2.0));
+
+        vColor = aColor;
+        vAlpha = aAlpha;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `;
+
+    const lineFragmentShader = `
+      uniform float uOpacity;
+      uniform float uEnergy;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vDepth;
+      varying float vWave;
+
+      void main() {
+        vec3 darkGold = vec3(0.28, 0.10, 0.01);
+        vec3 hotWhiteGold = vec3(1.0, 0.968, 0.84);
+        vec3 col = mix(darkGold, vColor, smoothstep(0.10, 0.92, vDepth));
+        col += hotWhiteGold * vWave * 0.78;
+        col *= (0.55 + vDepth * 0.62 + uEnergy * 0.22);
+        float alpha = vAlpha * uOpacity * (0.16 + vDepth * 0.84 + vWave * 0.30);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `;
+
+    function createHairlineMaterial(opacity = 0.62) {
+      return new THREE.ShaderMaterial({
+        vertexShader: lineVertexShader,
+        fragmentShader: lineFragmentShader,
+        uniforms: {
+          uOpacity: { value: opacity },
+          uWaveRadius: sharedUniforms.uWaveRadius,
+          uCamDist: sharedUniforms.uCamDist,
+          uDepthContrast: sharedUniforms.uDepthContrast,
+          uEnergy: sharedUniforms.uEnergy
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+    }
+
+    // --- 3D. Depth-Aware Volumetric Particle Shader ---
+    const particleVertexShader = `
+      attribute float aSize;
+      attribute float aPhase;
+      attribute vec3 aColor;
+      attribute float aDrift;
+
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uEnergy;
+      uniform float uWaveRadius;
+      uniform float uCamDist;
+      uniform float uDepthContrast;
+      uniform float uParticlePull;
+
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vDepth;
+
+      void main() {
+        vec3 pos = position;
+        if (aDrift > 0.0) {
+          float t = uTime * 0.42 + aPhase;
+          float ang = uTime * (0.035 + aDrift * 0.45);
+          float c = cos(ang), s = sin(ang);
+          pos.xz = mat2(c, -s, s, c) * pos.xz;
+          pos.x += sin(t * 1.1 + pos.y) * aDrift;
+          pos.y += cos(t * 0.9 + pos.z) * aDrift;
+          pos.z += sin(t * 1.2 + pos.x) * aDrift;
+          // Listening / Responding radial breathing
+          pos *= (1.0 - uParticlePull * 0.14 * (0.5 + 0.5 * sin(t)));
+        }
+
+        vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+        vec4 mvPos = viewMatrix * worldPos;
+        float dist = -mvPos.z;
+        float rawDepth = clamp(1.0 - (dist - (uCamDist - 2.8)) / 5.8, 0.05, 1.15);
+        vDepth = pow(rawDepth, uDepthContrast);
+
+        float r = length(worldPos.xyz);
+        float wave = exp(-pow((r - uWaveRadius) * 2.4, 2.0));
+
+        float twinkle = 0.50 + 0.50 * sin(uTime * 3.0 + aPhase);
+        vColor = aColor + vec3(0.45, 0.40, 0.32) * wave;
+        vAlpha = twinkle * (0.24 + vDepth * 0.78) * (0.85 + uEnergy * 0.30 + wave * 0.45);
+
+        gl_PointSize = aSize * uPixelRatio * (17.5 / max(dist, 0.8)) * (0.85 + 0.22 * twinkle);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `;
+
+    const particleFragmentShader = `
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vDepth;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float d = length(uv);
+        if (d > 0.5) discard;
+        float core = exp(-d * d * 28.0);
+        float halo = pow(1.0 - d * 2.0, 2.5) * 0.40;
+        vec3 burntCopper = vec3(0.62, 0.21, 0.015);
+        vec3 col = mix(burntCopper, vColor, smoothstep(0.10, 0.92, vDepth));
+        gl_FragColor = vec4(col * (1.10 + core * 0.60), (core + halo) * vAlpha);
+      }
+    `;
+
+    function createParticleMaterial() {
+      return new THREE.ShaderMaterial({
+        vertexShader: particleVertexShader,
+        fragmentShader: particleFragmentShader,
+        uniforms: {
+          uTime: sharedUniforms.uTime,
+          uPixelRatio: sharedUniforms.uPixelRatio,
+          uEnergy: sharedUniforms.uEnergy,
+          uWaveRadius: sharedUniforms.uWaveRadius,
+          uCamDist: sharedUniforms.uCamDist,
+          uDepthContrast: sharedUniforms.uDepthContrast,
+          uParticlePull: sharedUniforms.uParticlePull
+        },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+    }
+
+    // --- 3E. Compact Central Fresnel Spark Core Shader (r = 0.13) ---
+    const coreSparkMat = new THREE.ShaderMaterial({
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewDir = normalize(-mvPos.xyz);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uEnergy;
+        varying vec3 vNormal;
+        varying vec3 vViewDir;
+        void main() {
+          float ndv = max(dot(normalize(vNormal), normalize(vViewDir)), 0.0);
+          float fresnel = pow(1.0 - ndv, 1.8);
+          float core = pow(ndv, 1.6);
+          float pulse = 0.88 + 0.12 * sin(uTime * 3.2);
+          vec3 col = mix(vec3(1.0, 0.76, 0.28), vec3(1.0, 0.97, 0.86), core + fresnel * 0.4);
+          gl_FragColor = vec4(col * (1.25 + uEnergy * 0.65) * pulse, clamp(core + fresnel * 0.75, 0.0, 1.0));
+        }
+      `,
+      uniforms: {
+        uTime: sharedUniforms.uTime,
+        uEnergy: sharedUniforms.uEnergy
+      },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    // =========================================================================
+    // 4. PROCEDURAL GEOMETRY HELPERS (Variable-Width Ribbons & Hairlines)
+    // =========================================================================
+    class HairlineBuilder {
+      constructor() {
+        this.pos = [];
+        this.col = [];
+        this.alp = [];
+      }
+      add(p1, p2, c1, c2 = c1, a1 = 1.0, a2 = a1) {
+        this.pos.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+        this.col.push(c1.r, c1.g, c1.b, c2.r, c2.g, c2.b);
+        this.alp.push(a1, a2);
+      }
+      addWireframe(geo, col, alpha = 0.65, skipChance = 0.0) {
+        const w = new THREE.WireframeGeometry(geo);
+        const arr = w.attributes.position.array;
+        for (let i = 0; i < arr.length; i += 6) {
+          if (skipChance > 0 && rand() < skipChance) continue;
+          this.add(
+            new THREE.Vector3(arr[i], arr[i + 1], arr[i + 2]),
+            new THREE.Vector3(arr[i + 3], arr[i + 4], arr[i + 5]),
+            col, col, alpha, alpha
+          );
+        }
+        w.dispose();
+      }
+      build() {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+        g.setAttribute('aColor', new THREE.Float32BufferAttribute(this.col, 3));
+        g.setAttribute('aAlpha', new THREE.Float32BufferAttribute(this.alp, 1));
+        return g;
+      }
+    }
+
+    // Custom Curved Quad-Ribbon Arc Mesh (solves 1px WebGL line limit)
+    function createArcRibbonGeometry(radius, width, startAngle, spanAngle, segments = 32, zOffset = 0) {
+      const geo = new THREE.BufferGeometry();
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const rIn = radius - width * 0.5;
+      const rOut = radius + width * 0.5;
+
+      for (let i = 0; i <= segments; i++) {
+        const u = i / segments;
+        const ang = startAngle + u * spanAngle;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        positions.push(ca * rIn, sa * rIn, zOffset);
+        positions.push(ca * rOut, sa * rOut, zOffset);
+        uvs.push(u, 0, u, 1);
+
+        if (i < segments) {
+          const b = i * 2;
+          indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        }
+      }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      return geo;
+    }
+
+    // Shared dummy Object3D for InstancedMesh matrix construction
+    const dummy = new THREE.Object3D();
+
+    // Modular Registry (for independent toggling, expansion & animation)
+    const systems = {
+      S01: new THREE.Group(), // Central Neural Nucleus
+      S02: new THREE.Group(), // Inner Spherical Network
+      S03: new THREE.Group(), // Mechanical Gyroscope
+      S04: new THREE.Group(), // Outer Spherical Cage
+      S06: new THREE.Group(), // Radial Perimeter Field
+      S07: new THREE.Group()  // Energy Filaments & Volumetric Particle Field
+    };
+    Object.values(systems).forEach(g => orbRoot.add(g));
+
+    // =========================================================================
+    // 5. SYSTEM 01: CENTRAL NEURAL NUCLEUS (r = 0.12 to 0.65, bridges to 0.85)
+    // =========================================================================
+    const coreSpark = new THREE.Mesh(new THREE.SphereGeometry(0.13, 28, 28), coreSparkMat);
+    systems.S01.add(coreSpark);
+
+    // 6 Overlapping Variable-Width Hot-Gold Ribbon Arcs (Weight C)
+    const coreRibbons = [];
+    for (let i = 0; i < 6; i++) {
+      const r = 0.21 + i * 0.055;
+      const w = 0.022 + (i % 2) * 0.016;
+      const span = Math.PI * (0.95 + rand() * 0.75);
+      const geo = createArcRibbonGeometry(r, w, rand() * Math.PI * 2, span, 36);
+      const mat = createRibbonMaterial(i < 3 ? PALETTE.hotWhiteGold : PALETTE.brightGold, 0.82);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.set(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI);
+      systems.S01.add(mesh);
+      coreRibbons.push({
+        mesh,
+        vx: (i % 2 === 0 ? 1 : -1) * (0.65 + rand() * 0.55),
+        vy: (i % 2 === 0 ? -1 : 1) * (0.75 + rand() * 0.65),
+        vz: (rand() - 0.5) * 0.8
+      });
+    }
+
+    // 4 Concentric Micro-Etched Mechanical Rings (RingGeometry strips)
+    const coreMechRings = [];
+    for (let i = 0; i < 4; i++) {
+      const r = 0.26 + i * 0.09;
+      const ringGeo = new THREE.RingGeometry(r - 0.008, r + 0.008, 40, 1, rand() * Math.PI * 2, Math.PI * 1.45);
+      const ringMesh = new THREE.Mesh(ringGeo, createRibbonMaterial(PALETTE.brightGold, 0.72));
+      ringMesh.rotation.set(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI);
+      systems.S01.add(ringMesh);
+      coreMechRings.push({ mesh: ringMesh, speed: (i % 2 === 0 ? 1 : -1) * (0.85 - i * 0.12) });
+    }
+
+    // 28 Dense Curved Radial TubeGeometry Filaments bridging r=0.14 -> r=0.85 (ZERO density gap)
+    const coreTubeMat = createRibbonMaterial(PALETTE.brightGold, 0.68, true);
+    for (let i = 0; i < 28; i++) {
+      const theta = (i / 28) * Math.PI * 2 + rand() * 0.2;
+      const phi = Math.acos(2 * rand() - 1);
+      const pts = [];
+      for (let k = 0; k < 4; k++) {
+        const frac = k / 3;
+        const r = 0.14 + frac * 0.72;
+        const aT = theta + frac * (i % 2 === 0 ? 0.65 : -0.65);
+        const aP = THREE.MathUtils.clamp(phi + (rand() - 0.5) * 0.32, 0.15, Math.PI - 0.15);
+        pts.push(new THREE.Vector3(
+          r * Math.sin(aP) * Math.cos(aT),
+          r * Math.cos(aP),
+          r * Math.sin(aP) * Math.sin(aT)
+        ));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const tubeGeo = new THREE.TubeGeometry(curve, 14, 0.0045 + (i % 3) * 0.0018, 4, false);
+      systems.S01.add(new THREE.Mesh(tubeGeo, coreTubeMat));
+    }
+
+    // Fine Inner Wireframe Polyhedra (Weight A)
+    const coreWireBuilder = new HairlineBuilder();
+    const icoCore1 = new THREE.IcosahedronGeometry(0.42, 1);
+    const icoCore2 = new THREE.OctahedronGeometry(0.58, 1);
+    coreWireBuilder.addWireframe(icoCore1, PALETTE.brightGold, 0.62, 0.15);
+    coreWireBuilder.addWireframe(icoCore2, PALETTE.moltenAmber, 0.48, 0.20);
+    icoCore1.dispose();
+    icoCore2.dispose();
+    const coreWireMesh = new THREE.LineSegments(coreWireBuilder.build(), createHairlineMaterial(0.75));
+    systems.S01.add(coreWireMesh);
+
+    // 110 Instanced Micro-Nodes around Nucleus
+    const coreNodeCount = 110;
+    const coreNodeGeo = new THREE.OctahedronGeometry(0.014, 0);
+    const coreNodeInst = new THREE.InstancedMesh(coreNodeGeo, createInstancedMaterial(0.92), coreNodeCount);
+    for (let i = 0; i < coreNodeCount; i++) {
+      const r = 0.22 + rand() * 0.44;
+      const theta = rand() * Math.PI * 2;
+      const phi = Math.acos(2 * rand() - 1);
+      dummy.position.set(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+      dummy.rotation.set(rand() * Math.PI, rand() * Math.PI, 0);
+      dummy.scale.setScalar(0.55 + rand() * 1.15);
+      dummy.updateMatrix();
+      coreNodeInst.setMatrixAt(i, dummy.matrix);
+      coreNodeInst.setColorAt(i, rand() > 0.35 ? PALETTE.hotWhiteGold : PALETTE.brightGold);
+    }
+    coreNodeInst.instanceMatrix.needsUpdate = true;
+    coreNodeInst.instanceColor.needsUpdate = true;
+    setInstanceAnimAttrs(coreNodeInst, coreNodeCount, 0.45);
+    systems.S01.add(coreNodeInst);
+
+    // =========================================================================
+    // 6. SYSTEM 02: INNER SPHERICAL NETWORK (r = 0.65 to 1.38)
+    // =========================================================================
+    const innerFrameworks = [];
+    const frameworkSpecs = [
+      { r: 0.74, detail: 1, col: PALETTE.brightGold,  speed: [0.06, 0.12, -0.04], skip: 0.18 },
+      { r: 0.96, detail: 2, col: PALETTE.moltenAmber, speed: [-0.05, -0.09, 0.06], skip: 0.28 },
+      { r: 1.16, detail: 2, col: PALETTE.moltenAmber, speed: [0.04, 0.07, 0.05], skip: 0.34 },
+      { r: 1.34, detail: 2, col: PALETTE.burntCopper, speed: [-0.03, 0.05, -0.04], skip: 0.38 }
+    ];
+
+    frameworkSpecs.forEach((spec, idx) => {
+      const grp = new THREE.Group();
+      const hb = new HairlineBuilder();
+      const geo = idx % 2 === 0
+        ? new THREE.IcosahedronGeometry(spec.r, spec.detail)
+        : new THREE.DodecahedronGeometry(spec.r, 1);
+      hb.addWireframe(geo, spec.col, 0.56, spec.skip);
+      geo.dispose();
+      grp.add(new THREE.LineSegments(hb.build(), createHairlineMaterial(0.65)));
+      grp.rotation.set(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI);
+      systems.S02.add(grp);
+      innerFrameworks.push({ grp, speed: spec.speed });
+    });
+
+    // 380 Interconnected Spherical Nodes + Proximity Filaments
+    const innerNodeCount = 380;
+    const innerNodePts = [];
+    const inPos = new Float32Array(innerNodeCount * 3);
+    const inSize = new Float32Array(innerNodeCount);
+    const inPhase = new Float32Array(innerNodeCount);
+    const inCol = new Float32Array(innerNodeCount * 3);
+    const inDrift = new Float32Array(innerNodeCount);
+
+    for (let i = 0; i < innerNodeCount; i++) {
+      const r = 0.66 + rand() * 0.72;
+      const theta = rand() * Math.PI * 2;
+      const phi = Math.acos(2 * rand() - 1);
+      const v = new THREE.Vector3(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+      innerNodePts.push(v);
+      inPos[i * 3] = v.x; inPos[i * 3 + 1] = v.y; inPos[i * 3 + 2] = v.z;
+      inSize[i] = 0.52 + rand() * 0.78;
+      inPhase[i] = rand() * Math.PI * 2;
+      inDrift[i] = 0.0;
+      const c = rand() > 0.68 ? PALETTE.hotWhiteGold : rand() > 0.32 ? PALETTE.brightGold : PALETTE.moltenAmber;
+      inCol[i * 3] = c.r; inCol[i * 3 + 1] = c.g; inCol[i * 3 + 2] = c.b;
+    }
+
+    const innerNetGroup = new THREE.Group();
+    systems.S02.add(innerNetGroup);
+
+    const innerNodeGeo = new THREE.BufferGeometry();
+    innerNodeGeo.setAttribute('position', new THREE.BufferAttribute(inPos, 3));
+    innerNodeGeo.setAttribute('aSize', new THREE.BufferAttribute(inSize, 1));
+    innerNodeGeo.setAttribute('aPhase', new THREE.BufferAttribute(inPhase, 1));
+    innerNodeGeo.setAttribute('aColor', new THREE.BufferAttribute(inCol, 3));
+    innerNodeGeo.setAttribute('aDrift', new THREE.BufferAttribute(inDrift, 1));
+    innerNetGroup.add(new THREE.Points(innerNodeGeo, createParticleMaterial()));
+
+    const proxBuilder = new HairlineBuilder();
+    for (let i = 0; i < innerNodeCount; i++) {
+      let links = 0;
+      for (let j = i + 1; j < innerNodeCount && links < 3; j++) {
+        const d = innerNodePts[i].distanceTo(innerNodePts[j]);
+        if (d < 0.34 && d > 0.09) {
+          proxBuilder.add(innerNodePts[i], innerNodePts[j], PALETTE.brightGold, PALETTE.burntCopper, 0.52, 0.30);
+          links++;
+        }
+      }
+    }
+    innerNetGroup.add(new THREE.LineSegments(proxBuilder.build(), createHairlineMaterial(0.58)));
+
+    // 260 Instanced Radial Circuit Rods & Micro-Chips (Weight B)
+    const rodCount = 260;
+    const rodGeo = new THREE.BoxGeometry(0.012, 0.012, 0.14);
+    const rodInst = new THREE.InstancedMesh(rodGeo, createInstancedMaterial(0.74), rodCount);
+    for (let i = 0; i < rodCount; i++) {
+      const p = innerNodePts[i % innerNodeCount];
+      dummy.position.copy(p);
+      dummy.lookAt(0, 0, 0);
+      // Mix radial rods and tangential micro-chips
+      if (i % 2 === 0) {
+        dummy.scale.set(0.7, 0.7, 0.6 + rand() * 1.4);
+      } else {
+        dummy.rotateX(Math.PI * 0.5);
+        dummy.scale.set(2.8, 0.6, 0.35);
+      }
+      dummy.updateMatrix();
+      rodInst.setMatrixAt(i, dummy.matrix);
+      rodInst.setColorAt(i, i % 5 === 0 ? PALETTE.hotWhiteGold : i % 2 === 0 ? PALETTE.brightGold : PALETTE.moltenAmber);
+    }
+    rodInst.instanceMatrix.needsUpdate = true;
+    rodInst.instanceColor.needsUpdate = true;
+    setInstanceAnimAttrs(rodInst, rodCount, 0.32);
+    innerNetGroup.add(rodInst);
+
+    // =========================================================================
+    // 7. SYSTEM 03: MECHANICAL GYROSCOPE (8 Intersecting 3D Orbital Systems, r=1.15-1.98)
+    // =========================================================================
+    const gyroSystems = [];
+    const gyroDefs = [
+      { r: 1.18, w: 0.042, tilt: [0.42, 0.18, 0.25],   speed:  0.34, thick: true  },
+      { r: 1.30, w: 0.032, tilt: [-0.98, 0.64, 0.40],  speed: -0.29, thick: false },
+      { r: 1.42, w: 0.050, tilt: [1.22, -0.52, 0.88],  speed:  0.25, thick: true  },
+      { r: 1.54, w: 0.028, tilt: [-0.45, 1.35, -0.60], speed: -0.22, thick: false },
+      { r: 1.66, w: 0.046, tilt: [0.88, 0.94, -1.12],  speed:  0.19, thick: true  },
+      { r: 1.76, w: 0.030, tilt: [-1.28, -0.34, 0.58], speed: -0.16, thick: false },
+      { r: 1.87, w: 0.044, tilt: [0.24, -1.20, 0.96],  speed:  0.13, thick: true  },
+      { r: 1.96, w: 0.034, tilt: [1.48, 0.42, -0.35],  speed: -0.11, thick: false }
+    ];
+
+    const bracketGeo = new THREE.BoxGeometry(0.055, 0.018, 0.038);
+
+    gyroDefs.forEach((def, idx) => {
+      const grp = new THREE.Group();
+      const arcCount = 3 + (idx % 3);
+      const bracketMats = [];
+      const bracketCols = [];
+
+      for (let a = 0; a < arcCount; a++) {
+        const start = (a / arcCount) * Math.PI * 2 + rand() * 0.22;
+        const span = (Math.PI * 2 / arcCount) * (0.48 + rand() * 0.34);
+
+        // Primary variable-width ribbon arc (Weight C if thick, Weight B otherwise)
+        const mainGeo = createArcRibbonGeometry(def.r, def.w, start, span, 34, 0);
+        const mainCol = def.thick ? PALETTE.brightGold : PALETTE.moltenAmber;
+        grp.add(new THREE.Mesh(mainGeo, createRibbonMaterial(mainCol, def.thick ? 0.78 : 0.62)));
+
+        // Secondary offset dual-rail RingGeometry strip for 3D mechanical depth
+        const subGeo = new THREE.RingGeometry(def.r - def.w * 1.15, def.r - def.w * 0.85, 30, 1, start + 0.04, span - 0.08);
+        const subMesh = new THREE.Mesh(subGeo, createRibbonMaterial(PALETTE.moltenAmber, 0.50));
+        subMesh.position.z = (idx % 2 === 0 ? 1 : -1) * 0.028;
+        grp.add(subMesh);
+
+        // Embedded mechanical brackets along the arc
+        const bCount = 5 + Math.floor(rand() * 4);
+        for (let b = 0; b <= bCount; b++) {
+          const ang = start + (b / bCount) * span;
+          dummy.position.set(Math.cos(ang) * def.r, Math.sin(ang) * def.r, 0);
+          dummy.rotation.set(0, 0, ang);
+          dummy.scale.set(0.7 + rand() * 1.1, 0.7 + rand() * 1.2, 0.8 + rand() * 1.0);
+          dummy.updateMatrix();
+          bracketMats.push(dummy.matrix.clone());
+          bracketCols.push(b % 3 === 0 ? PALETTE.hotWhiteGold : PALETTE.brightGold);
+        }
+      }
+
+      const bInst = new THREE.InstancedMesh(bracketGeo, createInstancedMaterial(0.84), bracketMats.length);
+      for (let k = 0; k < bracketMats.length; k++) {
+        bInst.setMatrixAt(k, bracketMats[k]);
+        bInst.setColorAt(k, bracketCols[k]);
+      }
+      bInst.instanceMatrix.needsUpdate = true;
+      bInst.instanceColor.needsUpdate = true;
+      setInstanceAnimAttrs(bInst, bracketMats.length, 0.25);
+      grp.add(bInst);
+
+      grp.rotation.set(def.tilt[0], def.tilt[1], def.tilt[2]);
+      const expandDir = new THREE.Vector3(0, 0, 1).applyEuler(grp.rotation).normalize();
+      systems.S03.add(grp);
+      gyroSystems.push({ grp, def, expandDir });
+    });
+
+    // =========================================================================
+    // 8. SYSTEM 04: OUTER SPHERICAL CAGE (r = 1.92 to 2.38, Dense Instanced Shell)
+    // =========================================================================
+    // 4A. 460 Oriented Curved-Shell Mechanical Plates & Polygonal Modules
+    const plateCount = 460;
+    const plateGeo = new THREE.BoxGeometry(0.11, 0.042, 0.012);
+    const plateInst = new THREE.InstancedMesh(plateGeo, createInstancedMaterial(0.68), plateCount);
+
+    for (let i = 0; i < plateCount; i++) {
+      // Irregular clustering across spherical shell (slightly denser on left/lower-left)
+      const clusterBias = rand() < 0.38;
+      const theta = clusterBias ? (Math.PI * 0.65 + (rand() - 0.5) * 1.6) : rand() * Math.PI * 2;
+      const phi = clusterBias ? (Math.PI * 0.56 + (rand() - 0.5) * 1.1) : Math.acos(2 * rand() - 1);
+      const r = 1.94 + rand() * 0.42;
+
+      dummy.position.set(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+      dummy.lookAt(0, 0, 0);
+      dummy.rotateZ((rand() - 0.5) * 0.6);
+      dummy.scale.set(0.45 + rand() * 1.45, 0.45 + rand() * 1.35, 0.7 + rand() * 1.1);
+      dummy.updateMatrix();
+      plateInst.setMatrixAt(i, dummy.matrix);
+
+      const p = rand();
+      plateInst.setColorAt(i, p > 0.78 ? PALETTE.hotWhiteGold : p > 0.42 ? PALETTE.brightGold : PALETTE.moltenAmber);
+    }
+    plateInst.instanceMatrix.needsUpdate = true;
+    plateInst.instanceColor.needsUpdate = true;
+    setInstanceAnimAttrs(plateInst, plateCount, 0.28);
+    systems.S04.add(plateInst);
+
+    // 4B. 14 Irregularly Clustered Broken Track Ribbons + Non-Uniform Ladder Rungs & Diagonal Struts
+    const cageTrackGroup = new THREE.Group();
+    systems.S04.add(cageTrackGroup);
+
+    const strutMatrices = [];
+    const strutColors = [];
+
+    for (let i = 0; i < 14; i++) {
+      const r = 1.96 + (i / 13) * 0.38;
+      const start = rand() * Math.PI * 2;
+      const span = THREE.MathUtils.degToRad(32 + rand() * 78);
+      const width = 0.018 + rand() * 0.024;
+
+      const trackGrp = new THREE.Group();
+      trackGrp.rotation.set((rand() - 0.5) * Math.PI * 1.7, (rand() - 0.5) * Math.PI * 1.7, (rand() - 0.5) * Math.PI * 1.7);
+
+      // Dual overlapping broken ribbons
+      trackGrp.add(new THREE.Mesh(
+        createArcRibbonGeometry(r, width, start, span, 26, 0),
+        createRibbonMaterial(i % 3 === 0 ? PALETTE.brightGold : PALETTE.moltenAmber, 0.72)
+      ));
+      trackGrp.add(new THREE.Mesh(
+        createArcRibbonGeometry(r + 0.09, width * 0.65, start + 0.05, span * 0.86, 22, 0.022),
+        createRibbonMaterial(PALETTE.burntCopper, 0.55)
+      ));
+      cageTrackGroup.add(trackGrp);
+
+      // Non-uniform irregular rungs & diagonal struts along this arc
+      const rungSteps = 8 + Math.floor(rand() * 10);
+      let cursor = 0;
+      const q = new THREE.Quaternion().setFromEuler(trackGrp.rotation);
+      for (let k = 0; k < rungSteps; k++) {
+        cursor += (0.04 + rand() * 0.14); // Irregular spacing (NO repetitive train-track)
+        if (cursor > 1.0) break;
+        const ang = start + cursor * span;
+        const localPos = new THREE.Vector3(Math.cos(ang) * (r + 0.045), Math.sin(ang) * (r + 0.045), 0.01);
+        localPos.applyQuaternion(q);
+
+        dummy.position.copy(localPos);
+        dummy.quaternion.copy(q);
+        dummy.rotateZ(ang + (k % 3 === 0 ? 0.38 : 0)); // Mix radial bars and diagonal struts
+        dummy.scale.set(1.0 + rand() * 0.9, 0.6 + rand() * 0.6, 0.8);
+        dummy.updateMatrix();
+        strutMatrices.push(dummy.matrix.clone());
+        strutColors.push(k % 4 === 0 ? PALETTE.hotWhiteGold : PALETTE.brightGold);
+      }
+    }
+
+    const strutGeo = new THREE.BoxGeometry(0.11, 0.014, 0.014);
+    const strutInst = new THREE.InstancedMesh(strutGeo, createInstancedMaterial(0.80), strutMatrices.length);
+    for (let i = 0; i < strutMatrices.length; i++) {
+      strutInst.setMatrixAt(i, strutMatrices[i]);
+      strutInst.setColorAt(i, strutColors[i]);
+    }
+    strutInst.instanceMatrix.needsUpdate = true;
+    strutInst.instanceColor.needsUpdate = true;
+    setInstanceAnimAttrs(strutInst, strutMatrices.length, 0.35);
+    systems.S04.add(strutInst);
+
+    // =========================================================================
+    // 9. SYSTEM 06: RADIAL PERIMETER FIELD (r = 2.15 to 2.62, Controlled Asymmetry)
+    // =========================================================================
+    // 680 Short Radial Streaks, Fine Repeated Ticks & Data Clusters hugging the silhouette
+    // Weighted toward the left & lower-left sectors (matching Iron Man movie reference)
+    const tickCount = 680;
+    const tickGeo = new THREE.BoxGeometry(0.010, 0.010, 0.16);
+    const tickInst = new THREE.InstancedMesh(tickGeo, createInstancedMaterial(0.82), tickCount);
+    const tickPhases = new Float32Array(tickCount);
+    const tickFlickers = new Float32Array(tickCount);
+
+    for (let i = 0; i < tickCount; i++) {
+      // 55% concentrated in left / lower-left spherical sectors, 45% distributed around full 3D sphere
+      let theta, phi;
+      if (i < tickCount * 0.55) {
+        theta = Math.PI * 0.72 + (rand() - 0.5) * 1.55; // Left / lower-left azimuth
+        phi = Math.PI * 0.58 + (rand() - 0.5) * 1.25;   // Slightly lower elevation
+      } else {
+        theta = rand() * Math.PI * 2;
+        phi = Math.acos(2 * rand() - 1);
+      }
+
+      const r = 2.16 + rand() * 0.36;
+      dummy.position.set(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+      dummy.lookAt(0, 0, 0);
+
+      // Keep streaks short & tight to the spherical silhouette
+      const lenScale = 0.35 + Math.pow(rand(), 1.6) * 1.35;
+      const thickScale = rand() > 0.8 ? 1.8 : 0.75;
+      dummy.scale.set(thickScale, thickScale, lenScale);
+      dummy.updateMatrix();
+      tickInst.setMatrixAt(i, dummy.matrix);
+
+      const pick = rand();
+      tickInst.setColorAt(i, pick > 0.76 ? PALETTE.hotWhiteGold : pick > 0.38 ? PALETTE.brightGold : PALETTE.moltenAmber);
+
+      // Sequential phase based on spherical angle for sweeping perimeter illumination
+      tickPhases[i] = theta * 2.0 + phi * 3.0;
+      tickFlickers[i] = 0.55;
+    }
+    tickInst.instanceMatrix.needsUpdate = true;
+    tickInst.instanceColor.needsUpdate = true;
+    tickInst.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(tickPhases, 1));
+    tickInst.geometry.setAttribute('aFlicker', new THREE.InstancedBufferAttribute(tickFlickers, 1));
+    systems.S06.add(tickInst);
+
+    // =========================================================================
+    // 10. SYSTEM 07: ENERGY FILAMENTS (38 Curved Tubes) & VOLUMETRIC PARTICLES (4,600+)
+    // =========================================================================
+    // 7A. 38 Curved Radial & Orbital TubeGeometry Energy Pathways with Travelling Light Pulses
+    const filamentCurves = [];
+    const filamentTubeMat = createRibbonMaterial(PALETTE.brightGold, 0.74, true);
+
+    for (let i = 0; i < 38; i++) {
+      const pts = [];
+      const baseTheta = (i / 38) * Math.PI * 2 + rand() * 0.25;
+      const basePhi = Math.acos(2 * rand() - 1);
+      const dir = i % 2 === 0 ? 1 : -1;
+      const isOrbital = i % 3 === 0;
+
+      for (let p = 0; p < 5; p++) {
+        const f = p / 4;
+        const r = isOrbital ? (1.15 + rand() * 1.10) : (0.38 + f * 2.05);
+        const tA = baseTheta + dir * f * (isOrbital ? 1.85 : 0.95);
+        const pA = THREE.MathUtils.clamp(basePhi + (rand() - 0.5) * 0.55, 0.16, Math.PI - 0.16);
+        pts.push(new THREE.Vector3(r * Math.sin(pA) * Math.cos(tA), r * Math.cos(pA), r * Math.sin(pA) * Math.sin(tA)));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      filamentCurves.push(curve);
+      const radius = (i % 4 === 0) ? 0.0085 : 0.0045; // Mix Weight C & Weight B
+      const tubeGeo = new THREE.TubeGeometry(curve, 24, radius, 5, false);
+      systems.S07.add(new THREE.Mesh(tubeGeo, filamentTubeMat));
+    }
+
+    // 7B. 4,600 Volumetric Depth-Attenuated Particles spanning Core -> Mid -> Outer Cage
+    const partCount = 4600;
+    const pPos = new Float32Array(partCount * 3);
+    const pSize = new Float32Array(partCount);
+    const pPhase = new Float32Array(partCount);
+    const pCol = new Float32Array(partCount * 3);
+    const pDrift = new Float32Array(partCount);
+
+    for (let i = 0; i < partCount; i++) {
+      let r, theta, phi;
+      if (i < 1200) {
+        // Core-to-mid volumetric bridge
+        r = 0.28 + rand() * 1.15;
+        theta = rand() * Math.PI * 2;
+        phi = Math.acos(2 * rand() - 1);
+      } else if (i < 3400) {
+        // Mid-to-outer cage density
+        r = 1.35 + rand() * 1.05;
+        theta = rand() * Math.PI * 2;
+        phi = Math.acos(2 * rand() - 1);
+      } else {
+        // Localized perimeter pockets (weighted toward left/lower-left)
+        r = 2.15 + rand() * 0.65;
+        theta = (rand() < 0.55) ? (Math.PI * 0.72 + (rand() - 0.5) * 1.6) : rand() * Math.PI * 2;
+        phi = Math.acos(2 * rand() - 1);
+      }
+
+      pPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      pPos[i * 3 + 1] = r * Math.cos(phi);
+      pPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      pSize[i] = 0.28 + rand() * 0.85;
+      pPhase[i] = rand() * Math.PI * 2;
+      pDrift[i] = 0.02 + rand() * 0.05;
+
+      const pick = rand();
+      const c = pick > 0.82 ? PALETTE.hotWhiteGold :
+                pick > 0.48 ? PALETTE.brightGold :
+                pick > 0.20 ? PALETTE.moltenAmber : PALETTE.burntCopper;
+      pCol[i * 3] = c.r; pCol[i * 3 + 1] = c.g; pCol[i * 3 + 2] = c.b;
+    }
+
+    const partGeo = new THREE.BufferGeometry();
+    partGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    partGeo.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1));
+    partGeo.setAttribute('aPhase', new THREE.BufferAttribute(pPhase, 1));
+    partGeo.setAttribute('aColor', new THREE.BufferAttribute(pCol, 3));
+    partGeo.setAttribute('aDrift', new THREE.BufferAttribute(pDrift, 1));
+    systems.S07.add(new THREE.Points(partGeo, createParticleMaterial()));
+
+    // 7C. 180 Orbital-Path Sparks travelling along the 38 curved energy pathways
+    const sparkCount = 180;
+    const spPos = new Float32Array(sparkCount * 3);
+    const spSize = new Float32Array(sparkCount);
+    const spPhase = new Float32Array(sparkCount);
+    const spCol = new Float32Array(sparkCount * 3);
+    const spDrift = new Float32Array(sparkCount);
+    const sparks = [];
+
+    for (let i = 0; i < sparkCount; i++) {
+      sparks.push({
+        curve: filamentCurves[i % filamentCurves.length],
+        u: rand(),
+        speed: 0.14 + rand() * 0.26
+      });
+      spSize[i] = 1.15 + rand() * 0.85;
+      spPhase[i] = rand() * Math.PI * 2;
+      spDrift[i] = 0.0;
+      const c = i % 2 === 0 ? PALETTE.hotWhiteGold : PALETTE.brightGold;
+      spCol[i * 3] = c.r; spCol[i * 3 + 1] = c.g; spCol[i * 3 + 2] = c.b;
+    }
+
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+    sparkGeo.setAttribute('aSize', new THREE.BufferAttribute(spSize, 1));
+    sparkGeo.setAttribute('aPhase', new THREE.BufferAttribute(spPhase, 1));
+    sparkGeo.setAttribute('aColor', new THREE.BufferAttribute(spCol, 3));
+    sparkGeo.setAttribute('aDrift', new THREE.BufferAttribute(spDrift, 1));
+    systems.S07.add(new THREE.Points(sparkGeo, createParticleMaterial()));
+
+    // =========================================================================
+    // 11. OPTIONAL WEB AUDIO API (MIC REACTIVE)
+    // =========================================================================
+    let audioCtx = null;
+    let analyser = null;
+    let micStream = null;
+    let freqData = null;
+
+    const micBtn = document.getElementById('mic-btn');
+    const micIndicator = document.getElementById('mic-indicator');
+    const micFeedback = document.getElementById('mic-feedback');
+
+    function showMicMessage(msg) {
+      micFeedback.textContent = msg;
+      micFeedback.classList.remove('hidden');
+      setTimeout(() => micFeedback.classList.add('hidden'), 4200);
+    }
+
+    async function toggleMic() {
+      if (appState.micActive) {
+        if (micStream) micStream.getTracks().forEach(t => t.stop());
+        if (audioCtx) await audioCtx.close();
+        micStream = null;
+        audioCtx = null;
+        appState.micActive = false;
+        appState.audioLevel = 0;
+        micBtn.classList.remove('active');
+        micIndicator.textContent = 'MIC REACTIVE';
+        return;
+      }
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Unavailable');
+        }
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = audioCtx.createMediaStreamSource(micStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 128;
+        analyser.smoothingTimeConstant = 0.78;
+        src.connect(analyser);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        appState.micActive = true;
+        micBtn.classList.add('active');
+        micIndicator.textContent = 'MIC LIVE';
+      } catch (e) {
+        appState.micActive = false;
+        micBtn.classList.remove('active');
+        showMicMessage('Microphone unavailable. Running synthetic telemetry.');
+      }
+    }
+    micBtn.addEventListener('click', toggleMic);
+
+    // =========================================================================
+    // 12. HUD INTERACTIONS, KEYBOARD SHORTCUTS & RESIZE
+    // =========================================================================
+    const hudPanel = document.getElementById('hud-panel');
+    const hudToggleBtn = document.getElementById('hud-toggle-btn');
+    const hudChevron = document.getElementById('hud-chevron');
+    const statusDot = document.getElementById('status-dot');
+
+    const stateButtons = document.querySelectorAll('[data-state]');
+    const sysButtons = document.querySelectorAll('[data-sys]');
+    const deconstructBtn = document.getElementById('deconstruct-btn');
+    const pauseBtn = document.getElementById('pause-btn');
+    const pauseIcon = document.getElementById('pause-icon');
+    const pauseLabel = document.getElementById('pause-label');
+    const pulseBtn = document.getElementById('pulse-btn');
+
+    const sliderBloom = document.getElementById('slider-bloom');
+    const valBloom = document.getElementById('val-bloom');
+    const sliderSpeed = document.getElementById('slider-speed');
+    const valSpeed = document.getElementById('val-speed');
+    const sliderExpand = document.getElementById('slider-expand');
+    const valExpand = document.getElementById('val-expand');
+    const sliderDepth = document.getElementById('slider-depth');
+    const valDepth = document.getElementById('val-depth');
+
+    const telFps = document.getElementById('tel-fps');
+    const telState = document.getElementById('tel-state');
+    const telDraws = document.getElementById('tel-draws');
+
+    let hudOpen = false;
+    function setHudOpen(open) {
+      hudOpen = open;
+      hudPanel.classList.toggle('opacity-0', !open);
+      hudPanel.classList.toggle('scale-95', !open);
+      hudPanel.classList.toggle('pointer-events-none', !open);
+      hudChevron.classList.toggle('rotate-180', !open);
+    }
+
+    function togglePause() {
+      appState.paused = !appState.paused;
+      pauseIcon.textContent = appState.paused ? '▶' : '⏸';
+      pauseLabel.textContent = appState.paused ? 'RESUME' : 'PAUSE';
+      pauseBtn.classList.toggle('active', appState.paused);
+      statusDot.style.animationPlayState = appState.paused ? 'paused' : 'running';
+    }
+
+    function triggerPulseWave() {
+      appState.waveTimer = 0;
+      appState.waveRadius = 0.0;
+    }
+
+    hudToggleBtn.addEventListener('click', () => setHudOpen(!hudOpen));
+    pauseBtn.addEventListener('click', togglePause);
+    pulseBtn.addEventListener('click', triggerPulseWave);
+
+    deconstructBtn.addEventListener('click', () => {
+      appState.deconstruct = !appState.deconstruct;
+      deconstructBtn.classList.toggle('active', appState.deconstruct);
+      appState.targetExpand = appState.deconstruct ? 0.85 : appState.manualExpand;
+      sliderExpand.value = appState.targetExpand;
+      valExpand.textContent = appState.targetExpand.toFixed(2);
+    });
+
+    stateButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const st = btn.getAttribute('data-state');
+        appState.aiState = st;
+        telState.textContent = st;
+        stateButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (st === 'RESPONDING') triggerPulseWave();
+      });
+    });
+
+    sysButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-sys');
+        const grp = systems[key];
+        if (!grp) return;
+        grp.visible = !grp.visible;
+        btn.classList.toggle('on', grp.visible);
+      });
+    });
+
+    sliderBloom.addEventListener('input', e => {
+      appState.bloomStrength = parseFloat(e.target.value);
+      bloomPass.strength = appState.bloomStrength;
+      valBloom.textContent = appState.bloomStrength.toFixed(2);
+    });
+
+    sliderSpeed.addEventListener('input', e => {
+      appState.speedMult = parseFloat(e.target.value);
+      valSpeed.textContent = `${appState.speedMult.toFixed(2)}x`;
+    });
+
+    sliderExpand.addEventListener('input', e => {
+      const v = parseFloat(e.target.value);
+      appState.manualExpand = v;
+      appState.targetExpand = v;
+      appState.deconstruct = v > 0.5;
+      deconstructBtn.classList.toggle('active', appState.deconstruct);
+      valExpand.textContent = v.toFixed(2);
+    });
+
+    sliderDepth.addEventListener('input', e => {
+      appState.depthContrast = parseFloat(e.target.value);
+      sharedUniforms.uDepthContrast.value = appState.depthContrast;
+      valDepth.textContent = appState.depthContrast.toFixed(2);
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'h' || e.key === 'H') setHudOpen(!hudOpen);
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePause();
+      }
+    });
+
+    window.addEventListener('mousemove', e => {
+      appState.mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+      appState.mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+    });
+
+    function onResize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+      sharedUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio, 2);
+    }
+    window.addEventListener('resize', onResize);
+
+    // =========================================================================
+    // 13. DELTA-TIME ANIMATION LOOP (ZERO PER-FRAME ALLOCATIONS)
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const tmpVec = new THREE.Vector3();
+    let animFrameId = null;
+
+    function animate() {
+      animFrameId = requestAnimationFrame(animate);
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+
+      // Live Telemetry Update (FPS & Draw Calls)
+      appState.fpsFrames++;
+      const now = performance.now();
+      if (now - appState.fpsLastTime >= 500) {
+        telFps.textContent = Math.round((appState.fpsFrames * 1000) / (now - appState.fpsLastTime));
+        telDraws.textContent = renderer.info.render.calls;
+        appState.fpsFrames = 0;
+        appState.fpsLastTime = now;
+      }
+
+      if (!appState.isDragging && !appState.paused) {
+        appState.idleTimer += rawDt;
+        if (appState.idleTimer > 3.0) controls.autoRotate = true;
+      }
+
+      sharedUniforms.uCamDist.value = camera.position.length();
+
+      // Subtle Mouse Parallax
+      if (!appState.isDragging) {
+        orbRoot.rotation.y = THREE.MathUtils.lerp(orbRoot.rotation.y, appState.mouseX * 0.14, 0.045);
+        orbRoot.rotation.x = THREE.MathUtils.lerp(orbRoot.rotation.x, appState.mouseY * 0.10, 0.045);
+      }
+
+      if (!appState.paused) {
+        const preset = AI_PRESETS[appState.aiState];
+
+        // Smooth AI State Machine parameter lerping
+        appState.curCoreBoost    = THREE.MathUtils.lerp(appState.curCoreBoost, preset.coreBoost, 0.05);
+        appState.curNetSpeed     = THREE.MathUtils.lerp(appState.curNetSpeed, preset.netSpeed, 0.05);
+        appState.curGyroSpeed    = THREE.MathUtils.lerp(appState.curGyroSpeed, preset.gyroSpeed, 0.05);
+        appState.curPulseSpeed   = THREE.MathUtils.lerp(appState.curPulseSpeed, preset.pulseSpeed, 0.05);
+        appState.curParticlePull = THREE.MathUtils.lerp(appState.curParticlePull, preset.particlePull, 0.05);
+
+        // Optional Web Audio Sampling
+        if (appState.micActive && analyser && freqData) {
+          analyser.getByteFrequencyData(freqData);
+          let sum = 0;
+          for (let i = 0; i < 32; i++) sum += freqData[i] / 255;
+          const lvl = sum / 32;
+          appState.audioLevel = THREE.MathUtils.lerp(appState.audioLevel, lvl, 0.25);
+          if (lvl > 0.44 && appState.waveRadius < 0) triggerPulseWave();
+        } else {
+          appState.audioLevel = THREE.MathUtils.lerp(appState.audioLevel, 0, 0.1);
+        }
+
+        const dt = rawDt * appState.speedMult;
+        appState.time += dt;
+        const t = appState.time;
+
+        // Periodic Radial Illumination Wave
+        appState.waveTimer += rawDt;
+        if (appState.waveTimer > preset.waveFreq) triggerPulseWave();
+        if (appState.waveRadius >= 0.0) {
+          appState.waveRadius += rawDt * (appState.aiState === 'RESPONDING' ? 2.6 : 1.9);
+          if (appState.waveRadius > 3.6) appState.waveRadius = -3.0;
+        }
+
+        const effectiveAudio = Math.max(appState.audioLevel, appState.externalAudioLevel);
+        const totalEnergy = Math.min(1.4, appState.curCoreBoost + effectiveAudio * 1.15);
+        sharedUniforms.uTime.value = t;
+        sharedUniforms.uEnergy.value = totalEnergy;
+        sharedUniforms.uWaveRadius.value = appState.waveRadius;
+        sharedUniforms.uPulseSpeed.value = appState.curPulseSpeed;
+        sharedUniforms.uParticlePull.value = appState.curParticlePull;
+
+        // Smooth Radial Layer Expansion
+        appState.currentExpand = THREE.MathUtils.lerp(appState.currentExpand, appState.targetExpand, 0.06);
+        const exp = appState.currentExpand;
+        systems.S02.scale.setScalar(1.0 + exp * 0.28);
+        systems.S03.scale.setScalar(1.0 + exp * 0.45);
+        systems.S04.scale.setScalar(1.0 + exp * 0.62);
+        systems.S06.scale.setScalar(1.0 + exp * 0.74);
+        systems.S07.scale.setScalar(1.0 + exp * 0.50);
+
+        // --- S01: Central Neural Nucleus ---
+        coreSpark.scale.setScalar(0.92 + totalEnergy * 0.22 + Math.sin(t * 2.8) * 0.05);
+        coreHazeSprite.material.opacity = 0.55 + totalEnergy * 0.28;
+        coreWireMesh.rotation.y += 0.18 * dt;
+        coreWireMesh.rotation.x -= 0.12 * dt;
+        for (let i = 0; i < coreRibbons.length; i++) {
+          const r = coreRibbons[i];
+          r.mesh.rotation.x += r.vx * dt;
+          r.mesh.rotation.y += r.vy * dt;
+          r.mesh.rotation.z += r.vz * dt;
+        }
+        for (let i = 0; i < coreMechRings.length; i++) {
+          coreMechRings[i].mesh.rotation.z += coreMechRings[i].speed * dt;
+        }
+
+        // --- S02: Inner Spherical Network ---
+        const netDt = dt * appState.curNetSpeed;
+        for (let i = 0; i < innerFrameworks.length; i++) {
+          const f = innerFrameworks[i];
+          f.grp.rotation.x += f.speed[0] * netDt;
+          f.grp.rotation.y += f.speed[1] * netDt;
+          f.grp.rotation.z += f.speed[2] * netDt;
+        }
+        innerNetGroup.rotation.y += 0.045 * netDt;
+        innerNetGroup.rotation.x -= 0.018 * netDt;
+
+        // --- S03: Mechanical Gyroscope ---
+        const gyroDt = dt * appState.curGyroSpeed;
+        for (let i = 0; i < gyroSystems.length; i++) {
+          const g = gyroSystems[i];
+          g.grp.rotation.z += g.def.speed * gyroDt;
+          g.grp.position.copy(g.expandDir).multiplyScalar(exp * 0.55);
+        }
+
+        // --- S04 & S06: Outer Spherical Cage & Radial Perimeter ---
+        systems.S04.rotation.y -= 0.032 * dt;
+        systems.S04.rotation.z += 0.014 * dt;
+        systems.S06.rotation.y += 0.022 * dt;
+        systems.S06.rotation.x += 0.008 * dt;
+
+        // --- S07: Travelling Orbital-Path Sparks ---
+        const sArr = sparkGeo.attributes.position.array;
+        const pDt = dt * appState.curPulseSpeed;
+        for (let i = 0; i < sparkCount; i++) {
+          const sp = sparks[i];
+          sp.u = (sp.u + sp.speed * pDt) % 1.0;
+          sp.curve.getPoint(sp.u, tmpVec);
+          sArr[i * 3] = tmpVec.x;
+          sArr[i * 3 + 1] = tmpVec.y;
+          sArr[i * 3 + 2] = tmpVec.z;
+        }
+        sparkGeo.attributes.position.needsUpdate = true;
+      }
+
+      controls.update();
+      if (!document.hidden) {
+        composer.render();
+      }
+    }
+
+    // PySide6 Host Bridge API
+    function setOrbState(stateName) {
+      const normalized = String(stateName || 'IDLE').toUpperCase();
+      if (!AI_PRESETS[normalized]) return;
+      appState.aiState = normalized;
+      telState.textContent = normalized;
+      stateButtons.forEach(b => b.classList.toggle('active', b.getAttribute('data-state') === normalized));
+      if (normalized === 'RESPONDING' || normalized === 'ERROR') triggerPulseWave();
+    }
+
+    function setEmbeddedMode(enabled) {
+      const header = document.getElementById('orb-header-overlay');
+      const ctrl = document.getElementById('orb-controls-overlay');
+      if (header) header.style.display = enabled ? 'none' : '';
+      if (ctrl) ctrl.style.display = enabled ? 'none' : '';
+    }
+
+    window.jarvisOrb = {
+      setState: setOrbState,
+      setAudioLevel: (lvl) => {
+        const clamped = Math.max(0, Math.min(1, Number(lvl) || 0));
+        appState.externalAudioLevel = clamped;
+      },
+      setPaused: (paused) => {
+        if (Boolean(paused) !== appState.paused) togglePause();
+      },
+      triggerPulse: triggerPulseWave,
+      setEmbeddedMode,
+    };
+
+    if (new URLSearchParams(window.location.search).get('embed') === '1') {
+      setEmbeddedMode(true);
+    }
+
+    // Proper WebGL Resource Disposal
+    window.addEventListener('beforeunload', () => {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      window.removeEventListener('resize', onResize);
+      scene.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else obj.material.dispose();
+        }
+      });
+      controls.dispose();
+      composer.dispose();
+      renderer.dispose();
+    });
+
+    window.onload = () => {
+      animate();
+    };
+  </script>
+</body>
+</html>
