@@ -1,5 +1,7 @@
 # JARVIS Desktop Assistant
 
+**Created by Sujal Boda** — **Copyright © 2026 Sujal Boda**
+
 A modular, futuristic desktop AI assistant built with Python, PySide6, `QWebEngineView`, and a custom Three.js / WebGL **S.U.Z.I. V4 Neural Core** orb.
 
 JARVIS combines a 3-column holographic command-centre HUD, deterministic local skills, real-time `psutil` system telemetry, optional voice interaction, and OpenAI Responses API fallback.
@@ -141,14 +143,22 @@ Run linter:
 ruff check .
 ```
 
-## Credits & Third-Party Licences
+## Copyright, Credits & Licences
 
-- **JARVIS Desktop Assistant**: MIT License — Copyright (c) 2026 Suhail Gamieldien (see [LICENSE](LICENSE)).
-- **Third-Party Libraries**:
-  - **Three.js** — MIT License
-  - **PySide6 / Qt for Python** — LGPLv3 / Commercial
-  - **OpenAI Python SDK** — Apache-2.0 License
-  - **psutil** — BSD-3-Clause License
-  - **SpeechRecognition** — BSD-3-Clause License
-  - **pyttsx3** — MPL-2.0 License
-  - **python-dotenv** — BSD-3-Clause License
+**Creator & Primary Copyright Holder:** **Sujal Boda** (`Copyright © 2026 Sujal Boda`)
+
+Sujal Boda is the creator and copyright owner of the S.U.Z.I. V4 Neural Core 3D WebGL orb (`assets/orb/jarvis_orb.html`), the 3-column holographic HUD and custom widgets (`src/jarvis_assistant/ui/`), application screenshots (`docs/screenshots/`), stability/AI/voice enhancements, and original tests and documentation.
+
+### Upstream Attribution (MIT)
+Core skill-routing scaffolding and initial repository boilerplate are derived from an upstream MIT-licensed project (`Copyright (c) 2026 Suhail Gamieldien`, preserved in [LICENSE](LICENSE)). See [COPYRIGHT.md](COPYRIGHT.md) for the complete file-by-file ownership breakdown.
+
+### Third-Party Dependencies
+- **Three.js (`v0.170.0`)** — MIT License
+- **Tailwind CSS (CDN)** — MIT License
+- **Google Fonts (`Orbitron`, `Rajdhani`, `JetBrains Mono`)** — SIL Open Font License 1.1
+- **PySide6 / Qt for Python** — LGPLv3 / Commercial
+- **OpenAI Python SDK** — Apache-2.0 License
+- **psutil** — BSD-3-Clause License
+- **SpeechRecognition** — BSD-3-Clause License
+- **pyttsx3** — MPL-2.0 License
+- **python-dotenv** — BSD-3-Clause License
